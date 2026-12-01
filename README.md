@@ -21,27 +21,35 @@ strings. Formula cells contain the formula text rather than a calculated value.
 An empty workbook returns an empty list. Download and workbook parsing errors
 are propagated to the caller.
 
-`runSpdrHoldings()` downloads each configured SPDR sector fund workbook to the
-current directory and returns its extracted letter-only tickers keyed by fund
-symbol. Pass an output directory to save the workbooks elsewhere:
+`SpdrSectorHoldingsDownloader.downloadSpdrSector()` downloads each configured SPDR
+sector fund workbook to the current directory and returns its extracted
+letter-only tickers keyed by fund symbol. Pass an output directory to save the
+workbooks elsewhere:
 
 ```kotlin
-import com.github.davidlislc.stocktickers.runSpdrHoldings
+import com.github.davidlislc.stocktickers.SpdrSectorHoldingsDownloader
 import java.nio.file.Path
 
-val tickersByFund = runSpdrHoldings(outputDirectory = Path.of("holdings"))
+val tickersByFund = SpdrSectorHoldingsDownloader.runSpdrHoldings(
+    outputDirectory = Path.of("holdings")
+)
 ```
 
 Workbooks are named `holdings-daily-us-en-<fund>.xlsx`; existing files with
 those names are overwritten. Download, write, and parsing errors are propagated,
 and stop processing subsequent funds.
 
-To download the tickers without saving workbooks, use `downloadAllTickers()`:
+To download a single fund, use `SpdrSectorHoldingsDownloader.downloadHoldings("XLC")`.
+This downloads and saves that fund's workbook in the current directory.
+
+To download the tickers without saving workbooks, use
+`SpdrSectorHoldingsDownloader.downloadAllTickers()`:
 
 ```kotlin
-import com.github.davidlislc.stocktickers.downloadAllTickers
+import com.github.davidlislc.stocktickers.SpdrSectorHoldingsDownloader
 
-val tickerLists: Map<String, ArrayList<String>> = downloadAllTickers()
+val tickerLists: Map<String, ArrayList<String>> =
+    SpdrSectorHoldingsDownloader.downloadAllTickers()
 val xlcTickers = tickerLists["XLC"]
 ```
 
