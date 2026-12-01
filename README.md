@@ -3,7 +3,8 @@ A kotlin library to download common tickers for common SPDR sector ETFs
 
 ## Build
 
-Requires JDK 17 and Maven. Run `mvn test` to test or `mvn package` to build the library.
+Requires JDK 21 and Maven. Run `mvn test` to test or `mvn package` to build the library.
+Log4j Core is included as a runtime dependency for Apache POI logging.
 
 ## Usage
 
@@ -21,37 +22,58 @@ strings. Formula cells contain the formula text rather than a calculated value.
 An empty workbook returns an empty list. Download and workbook parsing errors
 are propagated to the caller.
 
+`SsgaHoldingsExtractor` can download an SSGA holdings workbook and extract its
+letter-only tickers directly:
+
+```kotlin
+import com.github.davidlislc.stocktickers.SsgaHoldingsExtractor
+
+val extractor = SsgaHoldingsExtractor()
+val tickers = extractor.fetchLetterOnlyTickers(
+    "https://example.com/holdings.xlsx"
+)
+```
+
+The extractor reads the configured `holdings` sheet, locates the `Name` and
+`Ticker` columns regardless of their order or header capitalization, and
+returns unique tickers containing only ASCII letters in uppercase. It stops
+when it reaches a recognized footer row. Non-success HTTP responses and
+workbook parsing errors are propagated to the caller. Use
+`extractLetterOnlyTickers(bytes)` to parse workbook bytes you already have.
+
 `SpdrSectorHoldingsDownloader.downloadSpdrSector()` downloads each configured SPDR
 sector fund workbook to the current directory and returns its extracted
-letter-only tickers keyed by fund symbol. Pass an output directory to save the
-workbooks elsewhere:
+letter-only tickers keyed by fund symbol:
 
 ```kotlin
 import com.github.davidlislc.stocktickers.SpdrSectorHoldingsDownloader
-import java.nio.file.Path
 
-val tickersByFund = SpdrSectorHoldingsDownloader.runSpdrHoldings(
-    outputDirectory = Path.of("holdings")
-)
+val tickersByFund: Map<String, List<String>> =
+    SpdrSectorHoldingsDownloader.downloadSpdrSector()
+val xlcTickers = tickersByFund["XLC"]
 ```
 
 Workbooks are named `holdings-daily-us-en-<fund>.xlsx`; existing files with
 those names are overwritten. Download, write, and parsing errors are propagated,
-and stop processing subsequent funds.
+and stop processing subsequent funds. The result maps each of the 11 fund
+symbols in `SpdrSectorHoldingsDownloader.SPDR_SECTORS` to its ticker list.
 
-To download a single fund, use `SpdrSectorHoldingsDownloader.downloadHoldings("XLC")`.
-This downloads and saves that fund's workbook in the current directory.
-
-To download the tickers without saving workbooks, use
-`SpdrSectorHoldingsDownloader.downloadAllTickers()`:
+To download a single fund and save its workbook in the current directory:
 
 ```kotlin
 import com.github.davidlislc.stocktickers.SpdrSectorHoldingsDownloader
 
-val tickerLists: Map<String, ArrayList<String>> =
-    SpdrSectorHoldingsDownloader.downloadAllTickers()
-val xlcTickers = tickerLists["XLC"]
+val tickers: List<String> = SpdrSectorHoldingsDownloader.downloadFundHoldings("XLC")
 ```
 
-The result maps each of the 11 fund symbols to its list of letter-only tickers.
-Download and parsing errors are propagated rather than returning partial results.
+For a custom workbook URL or output path, use `HoldingsDownloader` directly.
+Set `outputPath` to `null` to extract tickers without saving the workbook:
+
+```kotlin
+import com.github.davidlislc.stocktickers.HoldingsDownloader
+
+val tickers: List<String> = HoldingsDownloader(
+    url = HoldingsDownloader.DEFAULT_XLC_URL,
+    outputPath = null
+).ingest()
+```

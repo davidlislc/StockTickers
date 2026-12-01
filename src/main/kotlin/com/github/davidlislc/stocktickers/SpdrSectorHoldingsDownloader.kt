@@ -35,6 +35,8 @@ object SpdrSectorHoldingsDownloader {
 
 fun main() {
     val runSpdrHoldings = SpdrSectorHoldingsDownloader.downloadSpdrSector()
+    println(runSpdrHoldings)
+
     for ((fund, tickers) in runSpdrHoldings) {
         println("$fund Count: ${tickers.size}")
         println("$fund Tickers: $tickers")
