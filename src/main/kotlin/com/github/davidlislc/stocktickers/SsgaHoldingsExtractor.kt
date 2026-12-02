@@ -3,6 +3,7 @@ package com.github.davidlislc.stocktickers
 import org.apache.poi.ss.usermodel.DataFormatter
 import org.apache.poi.ss.usermodel.Row
 import org.apache.poi.ss.usermodel.WorkbookFactory
+import org.apache.logging.log4j.LogManager
 import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.net.URI
@@ -22,8 +23,10 @@ class SsgaHoldingsExtractor(
     private val onlyLettersRegex: Regex = Regex("^[A-Za-z]+$")
 ) {
     private val formatter = DataFormatter(Locale.ROOT)
+    private val logger = LogManager.getLogger(SsgaHoldingsExtractor::class.java)
 
     fun downloadBytes(url: String): ByteArray {
+        logger.debug("Sending holdings download request to {}", url)
         val request = HttpRequest.newBuilder()
             .uri(URI.create(url))
             .timeout(requestTimeout)
@@ -36,14 +39,18 @@ class SsgaHoldingsExtractor(
             httpClient.send(request, HttpResponse.BodyHandlers.ofByteArray())
         } catch (ex: InterruptedException) {
             Thread.currentThread().interrupt()
+            logger.error("Download interrupted for {}", url, ex)
             throw IOException("Interrupted while downloading $url", ex)
         }
 
         if (response.statusCode() !in 200..299) {
+            logger.error("Download from {} returned HTTP {}", url, response.statusCode())
             throw IOException("Failed to download $url: HTTP ${response.statusCode()}")
         }
 
-        return response.body()
+        val bytes = response.body()
+        logger.debug("Received {} bytes from {}", bytes.size, url)
+        return bytes
     }
 
     fun extractLetterOnlyTickers(xlsxBytes: ByteArray): List<String> {

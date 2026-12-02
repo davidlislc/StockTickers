@@ -1,9 +1,11 @@
 package com.github.davidlislc.stocktickers
 
+import org.apache.logging.log4j.LogManager
 import java.nio.file.Path
 import java.util.Locale
 
 object SpdrSectorHoldingsDownloader {
+    private val logger = LogManager.getLogger(SpdrSectorHoldingsDownloader::class.java)
     
     fun downloadFundHoldings(fund: String): List<String> =
         downloadHoldings(fund, Path.of("."))
@@ -13,6 +15,7 @@ object SpdrSectorHoldingsDownloader {
         outputDirectory: Path?
     ): List<String> {
         val filename = "holdings-daily-us-en-${fund.lowercase(Locale.ROOT)}.xlsx"
+        logger.info("Downloading holdings for fund {}", fund)
         return HoldingsDownloader(
             url = "${DEFAULT_HOLDINGS_BASE_URL.trimEnd('/')}/$filename",
             outputPath = outputDirectory?.resolve(filename)
@@ -34,15 +37,20 @@ object SpdrSectorHoldingsDownloader {
 }
 
 fun main() {
-    val runSpdrHoldings = SpdrSectorHoldingsDownloader.downloadSpdrSector()
-    println(runSpdrHoldings)
+    val logger = LogManager.getLogger("StockTickers")
+    try {
+        val runSpdrHoldings = SpdrSectorHoldingsDownloader.downloadSpdrSector()
 
-    for ((fund, tickers) in runSpdrHoldings) {
-        println("$fund Count: ${tickers.size}")
-        println("$fund Tickers: $tickers")
+        for ((fund, tickers) in runSpdrHoldings) {
+            logger.info("{} ticker count: {}", fund, tickers.size)
+            logger.debug("{} tickers: {}", fund, tickers)
+        }
+
+        val singleFundTickers = SpdrSectorHoldingsDownloader.downloadFundHoldings("XOP")
+        logger.info("XOP ticker count: {}", singleFundTickers.size)
+        logger.debug("XOP tickers: {}", singleFundTickers)
+    } catch (ex: Exception) {
+        logger.error("Stock ticker processing failed", ex)
+        throw ex
     }
-
-    val singleFundTickers = SpdrSectorHoldingsDownloader.downloadFundHoldings("XOP")
-    println("Fund XOP Count: ${singleFundTickers.size}")
-    println("Fund XOP Tickers: $singleFundTickers")
 }

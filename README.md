@@ -4,7 +4,9 @@ A kotlin library to download common tickers for common SPDR sector ETFs
 ## Build
 
 Requires JDK 21 and Maven. Run `mvn test` to test or `mvn package` to build the library.
-Log4j Core is included as a runtime dependency for Apache POI logging.
+Log4j 2 is included for application and Apache POI logging. The default
+console configuration is in `src/main/resources/log4j2.xml`; set the
+`-Dlog4j.configurationFile=...` JVM option to use a custom configuration.
 
 ## Usage
 
