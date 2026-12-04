@@ -79,3 +79,23 @@ val tickers: List<String> = HoldingsDownloader(
     outputPath = null
 ).ingest()
 ```
+
+`CnbcQuoteClient` fetches a quote for one symbol per request:
+
+```kotlin
+import com.github.davidlislc.stocktickers.CnbcQuoteClient
+
+val quote = CnbcQuoteClient().fetchQuotes("XLK")
+println("${quote.symbol}: ${quote.marketCapView}")
+```
+
+`CnbcQuote` includes the fields in CNBC's formatted quote response. Values other
+than the numeric response code are kept as strings, including formatted prices,
+percentages, dates, and market capitalizations. Missing optional fields are
+`null`. `parseQuotes(json)` can parse a response already obtained elsewhere.
+HTTP errors, invalid responses, nonzero quote codes, and responses without
+exactly one quote are reported as exceptions. This client does not persist quotes.
+
+The `CnbcQuoteClient.main` helper requests each supplied symbol individually,
+or all 11 SPDR sectors when given no arguments. Each returned quote is printed,
+and request or parsing failures are propagated.
